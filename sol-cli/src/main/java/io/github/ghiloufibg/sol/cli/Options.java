@@ -19,6 +19,7 @@ record Options(
     Optional<Vec3> target,
     Optional<Float> fovDegrees,
     float exposure,
+    int samples,
     int threads,
     boolean verbose) {
 
@@ -27,13 +28,14 @@ record Options(
       Usage: sol <scene.obj|gltf|glb> [options]
 
         -o, --output <file.png>   output image (default: render.png)
-        -r, --renderer <name>     wireframe, raster or normals (default: raster)
+        -r, --renderer <name>     wireframe, raster, normals or trace (default: raster)
         -s, --size <W>x<H>        image size (default: 800x600)
             --eye <x,y,z>         camera position (default: the scene's camera, or a framing view)
             --target <x,y,z>      point the camera looks at
             --fov <degrees>       vertical field of view
             --exposure <factor>   brightness multiplier (default: 1)
             --threads <n>         worker threads (default: all processors)
+            --samples <n>         samples per pixel of the path tracer (default: 64)
         -v, --verbose             log details
       """;
 
@@ -53,6 +55,7 @@ record Options(
     private Optional<Vec3> target = Optional.empty();
     private Optional<Float> fov = Optional.empty();
     private float exposure = 1;
+    private int samples = 64;
     private int threads = Runtime.getRuntime().availableProcessors();
     private boolean verbose;
 
@@ -68,7 +71,8 @@ record Options(
         throw new UsageException("No scene given");
       }
       return new Options(
-          scene, output, renderer, width, height, eye, target, fov, exposure, threads, verbose);
+          scene, output, renderer, width, height, eye, target, fov, exposure, samples, threads,
+          verbose);
     }
 
     private void parseNext(final String argument) {
@@ -80,6 +84,7 @@ record Options(
         case "--target" -> target = Optional.of(vector(argument));
         case "--fov" -> fov = Optional.of(positive(argument));
         case "--exposure" -> exposure = positive(argument);
+        case "--samples" -> samples = positiveInteger(argument, value(argument));
         case "--threads" -> threads = positiveInteger(argument, value(argument));
         case "-v", "--verbose" -> verbose = true;
         default -> {

@@ -56,10 +56,13 @@ public class IntersectionBenchmark {
   private void cameraRays() {
     final int size = 128;
     final CameraRays camera = new CameraRays(StandardScenes.camera("spheres"), size, size);
-    final float[] direction = new float[3];
     for (int i = 0; i < RAYS; i++) {
-      camera.direction(i % size + 0.5f, i / size + 0.5f, direction);
-      store(i, camera.origin(), new Vec3(direction[0], direction[1], direction[2]));
+      final float x = i % size + 0.5f;
+      final float y = i / size + 0.5f;
+      store(
+          i,
+          camera.origin(),
+          new Vec3(camera.directionX(x, y), camera.directionY(x, y), camera.directionZ(x, y)));
     }
   }
 

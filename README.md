@@ -40,7 +40,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | Done |
 | M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | Done |
 | M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | Done |
-| M10 | Global illumination | Cornell box converging to Mitsuba | M9 | 4 | To do |
+| M10 | Global illumination | Cornell box converging to Mitsuba | M9 | 4 | Done |
 | M11 | Materials and noise | **Part 2 accepted:** metal, glass, MIS | M6, M10 | 5 | To do |
 | M12 | Performance and release | Published benchmarks, v1.0 | M8, M11 | 6 | To do |
 

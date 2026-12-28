@@ -2,12 +2,14 @@ package io.github.ghiloufibg.sol.cli;
 
 import io.github.ghiloufibg.sol.assets.ImageFiles;
 import io.github.ghiloufibg.sol.assets.SceneLoader;
+import io.github.ghiloufibg.sol.core.LinearImage;
 import io.github.ghiloufibg.sol.core.PackedImage;
 import io.github.ghiloufibg.sol.core.SolAssetException;
 import io.github.ghiloufibg.sol.core.SolImageException;
 import io.github.ghiloufibg.sol.core.SolLogging;
 import io.github.ghiloufibg.sol.core.SolRenderException;
 import io.github.ghiloufibg.sol.core.SolSceneException;
+import io.github.ghiloufibg.sol.core.ToneMapping;
 import io.github.ghiloufibg.sol.core.WorkerPool;
 import io.github.ghiloufibg.sol.math.Vec3;
 import io.github.ghiloufibg.sol.raster.RasterScene;
@@ -16,7 +18,10 @@ import io.github.ghiloufibg.sol.raster.Rasterizer;
 import io.github.ghiloufibg.sol.raster.WireframeRenderer;
 import io.github.ghiloufibg.sol.scene.Camera;
 import io.github.ghiloufibg.sol.scene.Scene;
+import io.github.ghiloufibg.sol.trace.Accumulation;
 import io.github.ghiloufibg.sol.trace.NormalsRenderer;
+import io.github.ghiloufibg.sol.trace.PathSettings;
+import io.github.ghiloufibg.sol.trace.PathTracer;
 import io.github.ghiloufibg.sol.trace.TraceScene;
 import java.io.PrintStream;
 import java.lang.System.Logger.Level;
@@ -65,6 +70,7 @@ public final class SolCli {
       case WIREFRAME -> WireframeRenderer.render(scene, camera, image);
       case RASTER -> rasterize(options, scene, camera, image);
       case NORMALS -> showNormals(options, scene, camera, image);
+      case TRACE -> tracePaths(options, scene, camera, image);
     }
     ImageFiles.writePng(image, options.output());
     LOGGER.log(
@@ -87,6 +93,18 @@ public final class SolCli {
     try (WorkerPool pool = new WorkerPool(options.threads())) {
       NormalsRenderer.render(pool, TraceScene.prepare(scene), camera, image);
     }
+  }
+
+  private static void tracePaths(
+      final Options options, final Scene scene, final Camera camera, final PackedImage image) {
+    final Accumulation accumulation = new Accumulation(options.width(), options.height());
+    try (WorkerPool pool = new WorkerPool(options.threads())) {
+      new PathTracer(pool, TraceScene.prepare(scene), PathSettings.DEFAULT)
+          .render(camera, accumulation, options.samples());
+    }
+    final LinearImage light = new LinearImage(options.width(), options.height());
+    accumulation.resolve(light);
+    ToneMapping.CLAMP.apply(light, options.exposure(), image);
   }
 
   private static Camera chooseCamera(final Options options, final Scene scene) {

@@ -27,12 +27,18 @@ final class CameraRays {
   }
 
   /**
-   * Writes the direction towards a point of the image in pixels, from the top left corner. Its
-   * length along the view axis is 1.
+   * Direction towards a point of the image in pixels, from the top left corner. Its length along
+   * the view axis is 1.
    */
-  void direction(final float x, final float y, final float[] target) {
-    target[0] = corner.x() + stepX.x() * x + stepY.x() * y;
-    target[1] = corner.y() + stepX.y() * x + stepY.y() * y;
-    target[2] = corner.z() + stepX.z() * x + stepY.z() * y;
+  float directionX(final float x, final float y) {
+    return corner.x() + stepX.x() * x + stepY.x() * y;
+  }
+
+  float directionY(final float x, final float y) {
+    return corner.y() + stepX.y() * x + stepY.y() * y;
+  }
+
+  float directionZ(final float x, final float y) {
+    return corner.z() + stepX.z() * x + stepY.z() * y;
   }
 }

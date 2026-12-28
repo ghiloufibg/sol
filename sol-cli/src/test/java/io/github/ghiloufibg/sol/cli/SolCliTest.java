@@ -10,6 +10,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,6 +38,27 @@ class SolCliTest {
     final PackedImage image = ImageFiles.read(output);
     assertThat(image.width()).isEqualTo(64);
     assertThat(image.height()).isEqualTo(48);
+  }
+
+  @Test
+  void every_renderer_can_be_chosen() {
+    for (final RendererKind kind : RendererKind.values()) {
+      final String name = kind.name().toLowerCase(Locale.ROOT);
+      final Path file = directory.resolve(name + ".png");
+      assertThat(
+              run(
+                  scene.toString(),
+                  "-r",
+                  name,
+                  "-s",
+                  "16x16",
+                  "--samples",
+                  "2",
+                  "-o",
+                  file.toString()))
+          .isZero();
+      assertThat(Arrays.stream(ImageFiles.read(file).pixels()).distinct().count()).isGreaterThan(1);
+    }
   }
 
   @Test

@@ -23,15 +23,18 @@ public final class SolViewer {
 
   private static final float FIELD_OF_VIEW = (float) StrictMath.toRadians(50);
   private static final String HELP =
-      "Move: WASD/arrows, E/C up/down, Shift faster. Look: drag. Quit: Esc";
+      "Move: WASD/arrows, E/C up/down, Shift faster. Look: drag. T: path tracing. Quit: Esc";
 
   private final RasterScene rasterScene;
   private final Rasterizer rasterizer;
+  private final ProgressiveTracer tracer;
   private final FlyCamera flight;
+  private boolean tracing;
 
   private SolViewer(final Scene scene, final WorkerPool pool) {
     this.rasterScene = RasterScene.prepare(scene);
     this.rasterizer = new Rasterizer(pool, RasterSettings.DEFAULT);
+    this.tracer = new ProgressiveTracer(pool, scene, 1);
     final Camera start =
         scene.cameras().stream()
             .findFirst()
@@ -69,6 +72,14 @@ public final class SolViewer {
       final PackedImage target,
       final FrameStatistics statistics) {
     flight.update(input, seconds);
+    if (input.wasPressed(KeyEvent.VK_T)) {
+      tracing = !tracing;
+    }
+    if (tracing) {
+      tracer.render(flight.camera(), target);
+      final String progress = tracer.samples() + " samples per pixel";
+      return graphics -> drawText(graphics, List.of(statistics.summary(), HELP, progress));
+    }
     rasterizer.render(rasterScene, flight.camera(), target);
     return graphics -> drawText(graphics, List.of(statistics.summary(), HELP));
   }

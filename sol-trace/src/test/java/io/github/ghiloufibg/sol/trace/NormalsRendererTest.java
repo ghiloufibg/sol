@@ -40,19 +40,16 @@ class NormalsRendererTest {
     final Camera camera =
         Camera.lookAt(new Vec3(0, 0, 5), Vec3.ZERO, (float) StrictMath.toRadians(90));
     final CameraRays rays = new CameraRays(camera, 200, 100);
-    final float[] direction = new float[3];
-    rays.direction(100, 50, direction);
-    assertDirection(direction, 0, 0);
-    rays.direction(0, 0, direction);
-    assertDirection(direction, -2, 1);
-    rays.direction(200, 100, direction);
-    assertDirection(direction, 2, -1);
+    assertDirection(rays, 100, 50, 0, 0);
+    assertDirection(rays, 0, 0, -2, 1);
+    assertDirection(rays, 200, 100, 2, -1);
   }
 
-  private static void assertDirection(final float[] direction, final float x, final float y) {
-    assertThat(direction[0]).isCloseTo(x, within(1e-5f));
-    assertThat(direction[1]).isCloseTo(y, within(1e-5f));
-    assertThat(direction[2]).isCloseTo(-1, within(1e-5f));
+  private static void assertDirection(
+      final CameraRays rays, final float px, final float py, final float x, final float y) {
+    assertThat(rays.directionX(px, py)).isCloseTo(x, within(1e-5f));
+    assertThat(rays.directionY(px, py)).isCloseTo(y, within(1e-5f));
+    assertThat(rays.directionZ(px, py)).isCloseTo(-1, within(1e-5f));
   }
 
   @Test

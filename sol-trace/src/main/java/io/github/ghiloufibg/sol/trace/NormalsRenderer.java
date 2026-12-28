@@ -24,18 +24,18 @@ public final class NormalsRenderer {
   private static void renderRow(
       final TraceScene scene, final CameraRays rays, final PackedImage target, final int y) {
     final Hit hit = new Hit();
-    final float[] direction = new float[3];
     final Vec3 origin = rays.origin();
     for (int x = 0; x < target.width(); x++) {
-      rays.direction(x + 0.5f, y + 0.5f, direction);
+      final float sx = x + 0.5f;
+      final float sy = y + 0.5f;
       final boolean found =
           scene.intersector.findClosest(
               origin.x(),
               origin.y(),
               origin.z(),
-              direction[0],
-              direction[1],
-              direction[2],
+              rays.directionX(sx, sy),
+              rays.directionY(sx, sy),
+              rays.directionZ(sx, sy),
               Float.MAX_VALUE,
               hit);
       target.pixels()[y * target.width() + x] = found ? color(scene, hit) : BACKGROUND;
