@@ -91,7 +91,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | Done |
 | M10 | Global illumination | Cornell box converging to Mitsuba | M9 | 4 | Done |
 | M11 | Materials and noise | **Part 2 accepted:** metal, glass, MIS | M6, M10 | 5 | Done |
-| M12 | Performance and release | Published benchmarks, v1.0 | M8, M11 | 6 | To do |
+| M12 | Performance and release | Published benchmarks, v1.0 | M8, M11 | 6 | Done |
 
 M9 needs only M2, so the path tracer can start before the game is finished. Phase 3 is the heaviest part of the original plan (one week for M5 to M8). If time runs short, M9 and M10 can go ahead of M7 and M8.
 
