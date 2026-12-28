@@ -1,0 +1,15 @@
+target/
+claudedocs/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+.claude/settings.local.json
+
+# Downloaded models, generated references and renders
+/models/
+/references/
+/renders/

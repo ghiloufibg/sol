@@ -1,0 +1,23 @@
+#!/bin/sh
+# Rejects commits that mention an AI assistant or are authored/committed by one.
+
+assistants='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9]|codex|gemini'
+in_message="$assistants|(^|[^[:alnum:]_])(ai|llm)([^[:alnum:]_]|\$)"
+
+# Git's own comments and the `commit -v` diff are not part of the message.
+message=$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments)
+
+if matches=$(printf '%s\n' "$message" | grep -inE "$in_message"); then
+  echo "commit-msg: the message must not mention an AI assistant:" >&2
+  printf '%s\n' "$matches" >&2
+  exit 1
+fi
+
+for role in AUTHOR COMMITTER; do
+  identity=$(git var "GIT_${role}_IDENT") || exit 1
+  if printf '%s\n' "$identity" | grep -qiE "$assistants"; then
+    echo "commit-msg: $role must be the repository owner, not: ${identity%>*}>" >&2
+    echo "See 'Commits' in CLAUDE.md for the identity to configure." >&2
+    exit 1
+  fi
+done
