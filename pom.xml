@@ -25,7 +25,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <java.version>25</java.version>
     <vector.module>--add-modules=jdk.incubator.vector</vector.module>
-    <excluded.test.groups>reference</excluded.test.groups>
+    <excluded.test.groups>reference | models</excluded.test.groups>
     <included.test.groups/>
     <junit.version>5.14.5</junit.version>
     <assertj.version>3.27.7</assertj.version>
@@ -161,6 +161,14 @@
   </build>
 
   <profiles>
+    <profile>
+      <!-- Golden images of the models fetched by scripts/download-models.sh. -->
+      <id>models</id>
+      <properties>
+        <included.test.groups>models</included.test.groups>
+        <excluded.test.groups/>
+      </properties>
+    </profile>
     <profile>
       <!-- Slow convergence tests against Mitsuba images made by scripts/render-references.py. -->
       <id>reference</id>

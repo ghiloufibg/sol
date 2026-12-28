@@ -36,7 +36,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M3 | Solid triangles | Correctly occluded model, no gaps | M2 | 2 | Done |
 | M4 | Textured world | Fly through a textured scene | M3 | 2 | Done |
 | M5 | Light and shadow | Lit scene with soft shadows | M4 | 3 | Done |
-| M6 | glTF | Khronos sample models on screen | M5 | 3 | To do |
+| M6 | glTF | Khronos sample models on screen | M5 | 3 | Done |
 | M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | To do |
 | M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | To do |
 | M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | To do |

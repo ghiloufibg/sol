@@ -24,6 +24,8 @@ jobs:
           cache: maven
       - name: Build and test
         run: mvn -B verify
+      - name: Sample models
+        run: scripts/download-models.sh && mvn -B verify -Pmodels
       - name: Keep image differences
         if: failure()
         uses: actions/upload-artifact@v4

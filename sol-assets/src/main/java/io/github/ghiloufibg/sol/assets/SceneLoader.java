@@ -33,6 +33,7 @@ public final class SceneLoader {
     final String extension = file.substring(file.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
     return switch (extension) {
       case "obj" -> ObjLoader.load(source, file);
+      case "gltf", "glb" -> GltfLoader.load(source, file);
       default -> throw new SolAssetException("Unsupported scene format: " + file);
     };
   }
