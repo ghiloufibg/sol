@@ -27,7 +27,7 @@ record Options(
       Usage: sol <scene.obj|gltf|glb> [options]
 
         -o, --output <file.png>   output image (default: render.png)
-        -r, --renderer <name>     wireframe (default: wireframe)
+        -r, --renderer <name>     wireframe or raster (default: raster)
         -s, --size <W>x<H>        image size (default: 800x600)
             --eye <x,y,z>         camera position (default: the scene's camera, or a framing view)
             --target <x,y,z>      point the camera looks at
@@ -46,7 +46,7 @@ record Options(
     private final Deque<String> remaining;
     private Path scene;
     private Path output = Path.of("render.png");
-    private RendererKind renderer = RendererKind.WIREFRAME;
+    private RendererKind renderer = RendererKind.RASTER;
     private int width = 800;
     private int height = 600;
     private Optional<Vec3> eye = Optional.empty();

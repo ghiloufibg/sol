@@ -1,5 +1,6 @@
 package io.github.ghiloufibg.sol.cli;
 
 enum RendererKind {
-  WIREFRAME
+  WIREFRAME,
+  RASTER
 }

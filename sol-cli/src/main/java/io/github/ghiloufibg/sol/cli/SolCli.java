@@ -8,7 +8,11 @@ import io.github.ghiloufibg.sol.core.SolImageException;
 import io.github.ghiloufibg.sol.core.SolLogging;
 import io.github.ghiloufibg.sol.core.SolRenderException;
 import io.github.ghiloufibg.sol.core.SolSceneException;
+import io.github.ghiloufibg.sol.core.WorkerPool;
 import io.github.ghiloufibg.sol.math.Vec3;
+import io.github.ghiloufibg.sol.raster.RasterScene;
+import io.github.ghiloufibg.sol.raster.RasterSettings;
+import io.github.ghiloufibg.sol.raster.Rasterizer;
 import io.github.ghiloufibg.sol.raster.WireframeRenderer;
 import io.github.ghiloufibg.sol.scene.Camera;
 import io.github.ghiloufibg.sol.scene.Scene;
@@ -57,6 +61,7 @@ public final class SolCli {
     final PackedImage image = new PackedImage(options.width(), options.height());
     switch (options.renderer()) {
       case WIREFRAME -> WireframeRenderer.render(scene, camera, image);
+      case RASTER -> rasterize(options, scene, camera, image);
     }
     ImageFiles.writePng(image, options.output());
     LOGGER.log(
@@ -64,6 +69,14 @@ public final class SolCli {
         "Rendered {0} in {1} ms",
         options.output(),
         (System.nanoTime() - start) / 1_000_000);
+  }
+
+  private static void rasterize(
+      final Options options, final Scene scene, final Camera camera, final PackedImage image) {
+    try (WorkerPool pool = new WorkerPool(options.threads())) {
+      new Rasterizer(pool, RasterSettings.DEFAULT.withExposure(options.exposure()))
+          .render(RasterScene.prepare(scene), camera, image);
+    }
   }
 
   private static Camera chooseCamera(final Options options, final Scene scene) {

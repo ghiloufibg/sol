@@ -33,9 +33,9 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M0 | Build and guardrails | Green `mvn verify` on an empty skeleton | – | 1 | Done |
 | M1 | Maths and image harness | Images can be compared automatically | M0 | 1 | Done |
 | M2 | First picture | Wireframe of an OBJ model | M1 | 1 | Done |
-| M3 | Solid triangles | Correctly occluded model, no gaps | M2 | 2 | To do |
+| M3 | Solid triangles | Correctly occluded model, no gaps | M2 | 2 | Done |
 | M4 | Textured world | Fly through a textured scene | M3 | 2 | To do |
-| M5 | Light and shadow | Lit scene with soft shadows | M4 | 3 | To do |
+| M5 | Light and shadow | Lit scene with soft shadows | M4 | 3 | Done |
 | M6 | glTF | Khronos sample models on screen | M5 | 3 | To do |
 | M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | To do |
 | M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | To do |
