@@ -120,6 +120,25 @@ final class ScalarKernels implements RasterKernels {
   }
 
   @Override
+  public void projectToShadowMap(final PixelBatch p, final ShadowMap map) {
+    final Vec3 light = map.toLight();
+    final float[] m = map.matrix();
+    final float half = map.size() * 0.5f;
+    for (int i = 0; i < p.count; i++) {
+      final float cosine = p.gx[i] * light.x() + p.gy[i] * light.y() + p.gz[i] * light.z();
+      final float sine = (float) Math.sqrt(Math.max(1f - cosine * cosine, 0f));
+      final float offset = sine * map.normalOffset();
+      final float x = p.gx[i] * offset + p.px[i];
+      final float y = p.gy[i] * offset + p.py[i];
+      final float z = p.gz[i] * offset + p.pz[i];
+      p.facing[i] = cosine;
+      p.shadowX[i] = (x * m[0] + y * m[4] + z * m[8] + (m[12] + 1f)) * half;
+      p.shadowY[i] = (x * m[1] + y * m[5] + z * m[9] + (m[13] - 1f)) * -half;
+      p.shadowZ[i] = (x * m[2] + y * m[6] + z * m[10] + (m[14] - 1f)) * -0.5f + map.bias();
+    }
+  }
+
+  @Override
   public void addDirectional(
       final PixelBatch batch, final Vec3 eye, final Vec3 toLight, final Vec3 irradiance) {
     for (int i = 0; i < batch.count; i++) {

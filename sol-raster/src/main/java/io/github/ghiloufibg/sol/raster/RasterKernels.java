@@ -23,6 +23,12 @@ interface RasterKernels {
   void prepareNormals(PixelBatch batch, boolean mapped);
 
   /**
+   * Finds the texel and the depth to test in a shadow map, and the cosine between surface and
+   * light.
+   */
+  void projectToShadowMap(PixelBatch batch, ShadowMap map);
+
+  /**
    * Adds the light coming from one direction.
    *
    * @param toLight unit vector towards the light

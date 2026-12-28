@@ -45,9 +45,34 @@ final class PixelBatch {
   final float[] albedoG = new float[LENGTH];
   final float[] albedoB = new float[LENGTH];
   final float[] visibility = new float[LENGTH];
+
+  /** Cosine between the surface and the light, and position in the shadow map. */
+  final float[] facing = new float[LENGTH];
+
+  final float[] shadowX = new float[LENGTH];
+  final float[] shadowY = new float[LENGTH];
+  final float[] shadowZ = new float[LENGTH];
+
   final float[] r = new float[LENGTH];
   final float[] g = new float[LENGTH];
   final float[] b = new float[LENGTH];
+
+  /** Intermediate results of the vector kernels. */
+  final float[] w = new float[LENGTH];
+
+  final float[] b1 = new float[LENGTH];
+  final float[] b2 = new float[LENGTH];
+  final float[] footprintY = new float[LENGTH];
+  final float[] lx = new float[LENGTH];
+  final float[] ly = new float[LENGTH];
+  final float[] lz = new float[LENGTH];
+  final float[] hx = new float[LENGTH];
+  final float[] hy = new float[LENGTH];
+  final float[] hz = new float[LENGTH];
+  final float[] falloff = new float[LENGTH];
+  final float[] received = new float[LENGTH];
+  final float[] exponent = new float[LENGTH];
+  final float[] highlight = new float[LENGTH];
 
   int count;
   SurfaceShader shader;

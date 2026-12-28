@@ -68,6 +68,12 @@ class FillRuleTest {
   }
 
   private static int[] coverage(final Mesh mesh, final Mat4 matrix) {
+    final int[] scalar = coverage(mesh, matrix, new ScalarKernels());
+    assertThat(coverage(mesh, matrix, new VectorKernels())).isEqualTo(scalar);
+    return scalar;
+  }
+
+  private static int[] coverage(final Mesh mesh, final Mat4 matrix, final RasterKernels kernels) {
     final int[] counts = new int[WIDTH * HEIGHT];
     final boolean perspective = matrix != Mat4.IDENTITY;
     final View view = new View(matrix, perspective, WIDTH, HEIGHT, 0);
@@ -81,15 +87,18 @@ class FillRuleTest {
                 TestScenes.scene(Vec3.ONE, TestScenes.node(single, Material.DEFAULT, Vec3.ZERO)));
         final GeometryPass geometry = new GeometryPass();
         geometry.run(scene, view, pool);
-        countPixels(geometry, view, counts);
+        countPixels(geometry, view, kernels, counts);
       }
     }
     return counts;
   }
 
   private static void countPixels(
-      final GeometryPass geometry, final View view, final int[] counts) {
-    final TileBuffers buffers = new TileBuffers(new ScalarKernels());
+      final GeometryPass geometry,
+      final View view,
+      final RasterKernels kernels,
+      final int[] counts) {
+    final TileBuffers buffers = new TileBuffers(kernels);
     for (int tile = 0; tile < view.tileCount(); tile++) {
       buffers.draw(geometry, view, tile);
       for (int i = 0; i < View.TILE * View.TILE; i++) {

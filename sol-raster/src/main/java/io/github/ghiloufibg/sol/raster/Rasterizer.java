@@ -8,8 +8,6 @@ import io.github.ghiloufibg.sol.math.Vec3;
 import io.github.ghiloufibg.sol.scene.Camera;
 import io.github.ghiloufibg.sol.scene.Light;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Draws scenes in real time. It keeps its working memory from frame to frame, so an instance must
@@ -24,12 +22,12 @@ public final class Rasterizer {
   private final TileShader[] tileShaders;
 
   private RasterScene shadowedScene;
-  private Map<Integer, ShadowMap> shadows = Map.of();
+  private ShadowMap[] shadows = {};
 
   public Rasterizer(final WorkerPool pool, final RasterSettings settings) {
     this.pool = pool;
     this.settings = settings;
-    this.kernels = new ScalarKernels();
+    this.kernels = settings.vectorized() ? new VectorKernels() : new ScalarKernels();
     this.tileShaders = new TileShader[pool.workers()];
     Arrays.setAll(tileShaders, _ -> new TileShader(kernels));
   }
@@ -59,13 +57,13 @@ public final class Rasterizer {
     if (scene == shadowedScene) {
       return;
     }
-    final Map<Integer, ShadowMap> maps = new HashMap<>();
+    final ShadowMap[] maps = new ShadowMap[scene.lights().size()];
     for (int i = 0; i < scene.lights().size(); i++) {
       if (scene.lights().get(i) instanceof final Light.Directional light) {
-        maps.put(i, ShadowMap.render(scene, light, settings.shadowMapSize(), kernels, pool));
+        maps[i] = ShadowMap.render(scene, light, settings.shadowMapSize(), kernels, pool);
       }
     }
-    shadows = Map.copyOf(maps);
+    shadows = maps;
     shadowedScene = scene;
   }
 }

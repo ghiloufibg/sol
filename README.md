@@ -37,7 +37,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M4 | Textured world | Fly through a textured scene | M3 | 2 | Done |
 | M5 | Light and shadow | Lit scene with soft shadows | M4 | 3 | Done |
 | M6 | glTF | Khronos sample models on screen | M5 | 3 | Done |
-| M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | To do |
+| M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | Done |
 | M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | To do |
 | M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | To do |
 | M10 | Global illumination | Cornell box converging to Mitsuba | M9 | 4 | To do |
@@ -192,6 +192,21 @@ M9 needs only M2, so the path tracer can start before the game is finished. Phas
 ### After v1
 
 Independent of each other: denoiser, image-based lighting, skeletal animation, game physics, Vulkan backend through FFM.
+
+## Measurements
+
+Intel Xeon at 2.10 GHz, 4 virtual processors, AVX-512, OpenJDK 25.0.1. The machine is shared, hence the wide intervals.
+
+Rasterizer at 640×480, in frames per second (`scripts/bench.sh Rasterizer -f 3 -wi 5 -w 1 -i 10 -r 1`):
+
+| Scene | Threads | Scalar | Vector API | Gain |
+|---|---|---|---|---|
+| `spheres`: 216,012 small triangles | 1 | 17.3 ± 1.5 | 25.8 ± 1.3 | ×1.5 |
+| `spheres` | 4 | 76.8 ± 1.4 | 102.7 ± 6.5 | ×1.3 |
+| `hall`: large textured triangles | 1 | 9.3 ± 0.5 | 21.4 ± 0.5 | ×2.3 |
+| `hall` | 4 | 37.6 ± 0.4 | 80.2 ± 1.6 | ×2.1 |
+
+The game at 640×480 on 4 threads (`scripts/sol.sh game --measure`): median frame 8.3 ms, 99th percentile 11.5 ms.
 
 ## Design decisions
 

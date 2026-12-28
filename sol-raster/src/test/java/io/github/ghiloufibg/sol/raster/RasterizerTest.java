@@ -30,6 +30,7 @@ import io.github.ghiloufibg.sol.scene.Wrap;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class RasterizerTest {
@@ -182,6 +183,23 @@ class RasterizerTest {
   }
 
   @Test
+  void nodes_can_be_hidden() {
+    final SceneNode gem =
+        new SceneNode.Group(
+            "gem", Mat4.IDENTITY, List.of(node(Shapes.box(Vec3.ONE), Material.DEFAULT, Vec3.ZERO)));
+    final RasterScene complete = RasterScene.prepare(scene(Vec3.ONE, gem));
+    final Camera camera = Camera.lookAt(new Vec3(0, 0, 4), Vec3.ZERO, 1);
+    final PackedImage image = new PackedImage(64, 64);
+    try (WorkerPool pool = new WorkerPool(1)) {
+      final Rasterizer rasterizer = new Rasterizer(pool, RasterSettings.DEFAULT);
+      rasterizer.render(complete, camera, image);
+      assertThat(image.get(32, 32)).isNotEqualTo(SKY);
+      rasterizer.render(complete.without(Set.of("gem")), camera, image);
+      assertThat(image.pixels()).containsOnly(SKY);
+    }
+  }
+
+  @Test
   void an_empty_scene_shows_the_background() {
     final Camera camera = Camera.lookAt(new Vec3(0, 0, 4), Vec3.ZERO, 1);
     assertThat(render(scene(Vec3.ONE, sun(new Vec3(0, -1, 0))), camera).pixels()).containsOnly(SKY);
@@ -199,27 +217,57 @@ class RasterizerTest {
   }
 
   @Test
+  void vector_and_scalar_code_give_the_same_image() {
+    final Camera near = Camera.lookAt(new Vec3(-1.2f, 1.1f, 1.3f), new Vec3(0, 0.5f, 0), 1.2f);
+    for (final Camera camera : List.of(TestScenes.showcaseCamera(), near)) {
+      final PackedImage scalar =
+          render(
+              TestScenes.showcase(),
+              camera,
+              2,
+              501,
+              373,
+              RasterSettings.DEFAULT.withVectorized(false));
+      final PackedImage vector = render(TestScenes.showcase(), camera, 2, 501, 373);
+      assertThat(vector.pixels()).isEqualTo(scalar.pixels());
+    }
+  }
+
+  @Test
   void drawing_a_frame_allocates_almost_nothing() {
+    // Less than one byte per pixel: a few small objects per frame and per tile.
+    final int limit = 640 * 480;
+    assertThat(allocationAfter(3, false)).isLessThan(limit);
+    // Vectors are objects until the just-in-time compiler has optimized the loops.
+    long allocated = Long.MAX_VALUE;
+    for (int frames = 50; allocated >= limit && frames <= 1600; frames *= 2) {
+      allocated = allocationAfter(frames, true);
+    }
+    assertThat(allocated).isLessThan(limit);
+  }
+
+  private static long allocationAfter(final int frames, final boolean vectorized) {
     final RasterScene scene = RasterScene.prepare(TestScenes.showcase());
     final PackedImage image = new PackedImage(640, 480);
     final ThreadMXBean threads = (ThreadMXBean) ManagementFactory.getThreadMXBean();
     try (WorkerPool pool = new WorkerPool(1)) {
-      final Rasterizer rasterizer = new Rasterizer(pool, new RasterSettings(256, 1));
-      for (int i = 0; i < 3; i++) {
+      final Rasterizer rasterizer =
+          new Rasterizer(
+              pool, RasterSettings.DEFAULT.withShadowMapSize(256).withVectorized(vectorized));
+      for (int i = 0; i < frames; i++) {
         rasterizer.render(scene, TestScenes.showcaseCamera(), image);
       }
       final long before = threads.getCurrentThreadAllocatedBytes();
       rasterizer.render(scene, TestScenes.showcaseCamera(), image);
-      final long allocated = threads.getCurrentThreadAllocatedBytes() - before;
-      // Less than a tenth of a byte per pixel: a few small objects per frame and per tile.
-      assertThat(allocated).isLessThan(640 * 480);
+      return threads.getCurrentThreadAllocatedBytes() - before;
     }
   }
 
   @Test
   void invalid_settings_and_sizes_are_rejected() {
-    assertThatThrownBy(() -> new RasterSettings(0, 1)).isInstanceOf(SolRenderException.class);
-    assertThatThrownBy(() -> new RasterSettings(512, Float.NaN))
+    assertThatThrownBy(() -> RasterSettings.DEFAULT.withShadowMapSize(0))
+        .isInstanceOf(SolRenderException.class);
+    assertThatThrownBy(() -> RasterSettings.DEFAULT.withExposure(Float.NaN))
         .isInstanceOf(SolRenderException.class);
     assertThatThrownBy(() -> render(TestScenes.showcase(), TestScenes.showcaseCamera(), 1, 9000, 1))
         .isInstanceOf(SolRenderException.class);

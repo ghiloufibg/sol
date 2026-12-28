@@ -121,9 +121,19 @@ final class TestScenes {
       final int threads,
       final int width,
       final int height) {
+    return render(scene, camera, threads, width, height, RasterSettings.DEFAULT);
+  }
+
+  static PackedImage render(
+      final Scene scene,
+      final Camera camera,
+      final int threads,
+      final int width,
+      final int height,
+      final RasterSettings settings) {
     final PackedImage image = new PackedImage(width, height);
     try (WorkerPool pool = new WorkerPool(threads)) {
-      new Rasterizer(pool, new RasterSettings(1024, 1))
+      new Rasterizer(pool, settings.withShadowMapSize(1024))
           .render(RasterScene.prepare(scene), camera, image);
     }
     return image;

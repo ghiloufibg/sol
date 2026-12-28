@@ -66,7 +66,7 @@ class ShadowMapTest {
     batch.gy[0] = 1;
     // A normal map must not influence shadows.
     batch.nx[0] = 1;
-    map.apply(batch);
+    map.apply(batch, new ScalarKernels());
     return batch.visibility[0];
   }
 }

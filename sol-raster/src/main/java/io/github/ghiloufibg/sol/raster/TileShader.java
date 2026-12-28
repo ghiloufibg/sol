@@ -132,7 +132,7 @@ final class TileShader {
     for (int i = 0; i < lights.size(); i++) {
       switch (lights.get(i)) {
         case final Light.Directional light -> {
-          frame.shadows().get(i).apply(batch);
+          frame.shadows()[i].apply(batch, kernels);
           kernels.addDirectional(
               batch, frame.eye(), light.direction().negate(), light.irradiance());
         }

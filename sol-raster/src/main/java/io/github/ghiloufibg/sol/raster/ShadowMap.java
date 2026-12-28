@@ -16,6 +16,8 @@ final class ShadowMap {
   /** Softens edges over a square of this many texels, blended smoothly between texels. */
   private static final int FILTER = 3;
 
+  private static final int BLOCK = 4;
+
   /**
    * A lit surface is stored at the centre of each texel and would shadow itself between them.
    * Moving the tested point along the normal, by a distance growing with the slope, prevents this.
@@ -25,8 +27,11 @@ final class ShadowMap {
   private static final float DEPTH_BIAS_TEXELS = 0.75f;
 
   private final int size;
+  private final int blocks;
   private final float[] depth;
-  private final Mat4 matrix;
+  private final float[] nearest;
+  private final float[] farthest;
+  private final float[] matrix;
   private final float texel;
   private final float bias;
   private final Vec3 toLight;
@@ -35,10 +40,14 @@ final class ShadowMap {
     this.size = size;
     this.toLight = toLight;
     this.depth = new float[size * size];
+    this.blocks = (size + BLOCK - 1) / BLOCK;
+    this.nearest = new float[blocks * blocks];
+    this.farthest = new float[blocks * blocks];
     final float radius = Math.max(bounds.size().length() / 2 * 1.01f, 1e-4f);
     final Vec3 center = bounds.isEmpty() ? Vec3.ZERO : bounds.center();
     final Mat4 view = Camera.lookAt(center.add(toLight.scale(2 * radius)), center, 1).view();
-    this.matrix = Mat4.orthographic(radius, radius, radius, 3 * radius).multiply(view);
+    final Mat4 projection = Mat4.orthographic(radius, radius, radius, 3 * radius).multiply(view);
+    this.matrix = projection.toColumns();
     this.texel = 2 * radius / size;
     // Depth covers a distance of 2 * radius.
     this.bias = DEPTH_BIAS_TEXELS * texel / (2 * radius);
@@ -51,7 +60,7 @@ final class ShadowMap {
       final RasterKernels kernels,
       final WorkerPool pool) {
     final ShadowMap map = new ShadowMap(size, light.direction().negate(), scene.bounds());
-    final View view = new View(map.matrix, false, size, size, 0);
+    final View view = new View(Mat4.ofColumns(map.matrix), false, size, size, 0);
     final GeometryPass geometry = new GeometryPass();
     geometry.run(scene, view, pool);
     final TileBuffers[] buffers = new TileBuffers[pool.workers()];
@@ -62,6 +71,7 @@ final class ShadowMap {
           buffers[worker].draw(geometry, view, tile);
           map.copyTile(buffers[worker].depth(), view, tile);
         });
+    map.summarize();
     return map;
   }
 
@@ -74,25 +84,55 @@ final class ShadowMap {
     }
   }
 
-  /** Computes the visible share of the light for each pixel of a batch. */
-  void apply(final PixelBatch p) {
-    final float[] m = matrix.toColumns();
-    for (int i = 0; i < p.count; i++) {
-      final float cosine = p.gx[i] * toLight.x() + p.gy[i] * toLight.y() + p.gz[i] * toLight.z();
-      if (cosine <= 0) {
-        p.visibility[i] = 0;
-        continue;
+  /**
+   * Finds the depth range of the texels that a filter starting in each block can reach. Most pixels
+   * are clearly lit or clearly in shadow, and are settled by a single comparison with this range.
+   */
+  private void summarize() {
+    for (int by = 0; by < blocks; by++) {
+      for (int bx = 0; bx < blocks; bx++) {
+        float min = Float.POSITIVE_INFINITY;
+        float max = Float.NEGATIVE_INFINITY;
+        for (int y = by * BLOCK; y < Math.min((by + 1) * BLOCK + FILTER, size); y++) {
+          for (int x = bx * BLOCK; x < Math.min((bx + 1) * BLOCK + FILTER, size); x++) {
+            min = Math.min(min, depth[y * size + x]);
+            max = Math.max(max, depth[y * size + x]);
+          }
+        }
+        farthest[by * blocks + bx] = min;
+        nearest[by * blocks + bx] = max;
       }
-      final float sine = (float) Math.sqrt(Math.max(1 - cosine * cosine, 0));
-      final float offset = NORMAL_OFFSET_TEXELS * texel * sine;
-      final float x = p.px[i] + p.gx[i] * offset;
-      final float y = p.py[i] + p.gy[i] * offset;
-      final float z = p.pz[i] + p.gz[i] * offset;
-      final float sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) * 0.5f + 0.5f) * size;
-      final float sy = (0.5f - (m[1] * x + m[5] * y + m[9] * z + m[13]) * 0.5f) * size;
-      final float sz = (1 - (m[2] * x + m[6] * y + m[10] * z + m[14])) * 0.5f;
-      p.visibility[i] = filter(sx, sy, sz + bias);
     }
+  }
+
+  /** Computes the visible share of the light for each pixel of a batch. */
+  void apply(final PixelBatch p, final RasterKernels kernels) {
+    kernels.projectToShadowMap(p, this);
+    for (int i = 0; i < p.count; i++) {
+      p.visibility[i] = p.facing[i] <= 0 ? 0 : filter(p.shadowX[i], p.shadowY[i], p.shadowZ[i]);
+    }
+  }
+
+  int size() {
+    return size;
+  }
+
+  Vec3 toLight() {
+    return toLight;
+  }
+
+  /** Column-major transform from the world to the clip space of the light. */
+  float[] matrix() {
+    return matrix;
+  }
+
+  /** Distance to move the tested point along its normal, when the light grazes the surface. */
+  float normalOffset() {
+    return NORMAL_OFFSET_TEXELS * texel;
+  }
+
+  float bias() {
+    return bias;
   }
 
   /** Percentage-closer filtering: averages the results of depth tests, not depths. */
@@ -103,6 +143,13 @@ final class ShadowMap {
     final int y0 = (int) Math.floor(top);
     if (x0 < 0 || y0 < 0 || x0 + FILTER >= size || y0 + FILTER >= size) {
       return 1;
+    }
+    final int block = y0 / BLOCK * blocks + x0 / BLOCK;
+    if (receiver >= nearest[block]) {
+      return 1;
+    }
+    if (receiver < farthest[block]) {
+      return 0;
     }
     final float fx = left - x0;
     final float fy = top - y0;

@@ -26,6 +26,12 @@ public final class FastMath {
   public static final float EXP2_C5 = 0.0013333558f;
   public static final float EXP2_C6 = 0.0001540353f;
 
+  /**
+   * Adding 1.5 * 2^23 rounds a small number to an integer, which ends up in the lowest bits of the
+   * result. The extra 127 is the bias of floating-point exponents.
+   */
+  public static final float ROUNDING_SHIFT = 0x1.8p23f + 127;
+
   private static final double TWO_OVER_PI = 2 / Math.PI;
   private static final double HALF_PI = Math.PI / 2;
 
@@ -64,14 +70,14 @@ public final class FastMath {
   /** {@code 2^x}, clamped to the range of normal numbers. */
   public static float exp2(final float x) {
     final float clamped = Math.min(Math.max(x, -126f), 127f);
-    final int exponent = (int) (clamped + 128.5f) - 128;
-    final float f = clamped - exponent;
+    final float shifted = clamped + ROUNDING_SHIFT;
+    final float f = clamped - (shifted - ROUNDING_SHIFT);
     final float fraction =
         1f
             + f
                 * (EXP2_C1
                     + f * (EXP2_C2 + f * (EXP2_C3 + f * (EXP2_C4 + f * (EXP2_C5 + f * EXP2_C6)))));
-    return fraction * Float.intBitsToFloat((exponent + 127) << 23);
+    return fraction * Float.intBitsToFloat(Float.floatToRawIntBits(shifted) << 23);
   }
 
   /** {@code base^exponent}; 0 when the base is not a positive, normal number. */

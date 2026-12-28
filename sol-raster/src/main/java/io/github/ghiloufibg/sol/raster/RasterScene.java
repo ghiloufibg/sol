@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A scene prepared for rasterization: vertices already in world space, in arrays that the pipeline
@@ -45,6 +46,7 @@ public final class RasterScene {
       final int end = bakeIndices(instance, vertex, allIndices, index);
       baked[i] =
           new Part(
+              instance.name(),
               vertex,
               vertex + instance.mesh().vertexCount(),
               index / 3,
@@ -61,6 +63,25 @@ public final class RasterScene {
     this.background = scene.background();
     this.ambient = scene.ambient();
     this.bounds = scene.bounds();
+  }
+
+  private RasterScene(final RasterScene original, final List<Part> parts) {
+    this.parts = parts;
+    this.attributes = original.attributes;
+    this.indices = original.indices;
+    this.lights = original.lights;
+    this.background = original.background;
+    this.ambient = original.ambient;
+    this.bounds = original.bounds;
+  }
+
+  /** The same scene without some nodes. This is cheap: everything else is shared. */
+  public RasterScene without(final Set<String> nodeNames) {
+    return new RasterScene(
+        this,
+        parts.stream()
+            .filter(part -> Arrays.stream(part.name().split("/")).noneMatch(nodeNames::contains))
+            .toList());
   }
 
   public static RasterScene prepare(final Scene scene) {
@@ -153,6 +174,7 @@ public final class RasterScene {
 
   /** The vertices and triangles of one instance, as ranges in the arrays of the scene. */
   record Part(
+      String name,
       int firstVertex,
       int endVertex,
       int firstTriangle,
