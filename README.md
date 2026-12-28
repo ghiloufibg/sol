@@ -38,7 +38,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M5 | Light and shadow | Lit scene with soft shadows | M4 | 3 | Done |
 | M6 | glTF | Khronos sample models on screen | M5 | 3 | Done |
 | M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | Done |
-| M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | To do |
+| M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | Done |
 | M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | To do |
 | M10 | Global illumination | Cornell box converging to Mitsuba | M9 | 4 | To do |
 | M11 | Materials and noise | **Part 2 accepted:** metal, glass, MIS | M6, M10 | 5 | To do |
