@@ -9,6 +9,7 @@ import static io.github.ghiloufibg.sol.raster.TestScenes.scene;
 import static io.github.ghiloufibg.sol.raster.TestScenes.sun;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import com.sun.management.ThreadMXBean;
 import io.github.ghiloufibg.sol.assets.GoldenImages;
@@ -20,6 +21,7 @@ import io.github.ghiloufibg.sol.math.Mat4;
 import io.github.ghiloufibg.sol.math.Quaternion;
 import io.github.ghiloufibg.sol.math.Vec3;
 import io.github.ghiloufibg.sol.scene.Camera;
+import io.github.ghiloufibg.sol.scene.Light;
 import io.github.ghiloufibg.sol.scene.Material;
 import io.github.ghiloufibg.sol.scene.Mesh;
 import io.github.ghiloufibg.sol.scene.Scene;
@@ -180,6 +182,32 @@ class RasterizerTest {
         scene(Vec3.ONE, new SceneNode.Geometry("bad", mesh, Material.DEFAULT, true));
     final Camera camera = Camera.lookAt(new Vec3(0, 1, 4), Vec3.ZERO, 1);
     assertThat(render(scene, camera).pixels()).containsOnly(SKY);
+  }
+
+  @Test
+  void emissive_surfaces_light_scenes_without_other_lights() {
+    final SceneNode wall =
+        node(
+            Shapes.quad(new Vec3(-5, -5, 0), new Vec3(10, 0, 0), new Vec3(0, 10, 0)),
+            Material.Diffuse.of(Vec3.ONE),
+            Vec3.ZERO);
+    final SceneNode lamp =
+        node(Shapes.box(Vec3.splat(0.2f)), new Material.Emissive(Vec3.splat(9)), new Vec3(0, 0, 2));
+    final SceneNode sun =
+        new SceneNode.LightSource(
+            "sun", new Light.Directional(new Vec3(0, 0, -1), Vec3.splat(0.5f)));
+    assertThat(RasterScene.prepare(scene(Vec3.ZERO, wall)).lights()).isEmpty();
+    assertThat(RasterScene.prepare(scene(Vec3.ZERO, wall, lamp)).lights())
+        .singleElement()
+        .isInstanceOfSatisfying(
+            Light.Point.class,
+            light -> {
+              assertThat(light.position().subtract(new Vec3(0, 0, 2)).length()).isLessThan(1e-4f);
+              assertThat(light.intensity().x()).isCloseTo(9 * 6 * 0.04f / 4, within(1e-4f));
+            });
+    assertThat(RasterScene.prepare(scene(Vec3.ZERO, wall, lamp, sun)).lights())
+        .singleElement()
+        .isInstanceOf(Light.Directional.class);
   }
 
   @Test

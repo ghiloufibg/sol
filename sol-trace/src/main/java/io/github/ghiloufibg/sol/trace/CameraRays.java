@@ -10,12 +10,18 @@ final class CameraRays {
   private final Vec3 corner;
   private final Vec3 stepX;
   private final Vec3 stepY;
+  private final Vec3 right;
+  private final Vec3 up;
+  private final float lensRadius;
+  private final float focusDistance;
 
   CameraRays(final Camera camera, final int width, final int height) {
     final float top = (float) StrictMath.tan(camera.verticalFov() / 2);
     final float left = top * width / height;
-    final Vec3 right = camera.right();
-    final Vec3 up = camera.up();
+    this.right = camera.right();
+    this.up = camera.up();
+    this.lensRadius = camera.aperture() / 2;
+    this.focusDistance = camera.focusDistance();
     this.origin = camera.position();
     this.corner = camera.forward().add(right.scale(-left)).add(up.scale(top));
     this.stepX = right.scale(2 * left / width);
@@ -24,6 +30,22 @@ final class CameraRays {
 
   Vec3 origin() {
     return origin;
+  }
+
+  Vec3 right() {
+    return right;
+  }
+
+  Vec3 up() {
+    return up;
+  }
+
+  float lensRadius() {
+    return lensRadius;
+  }
+
+  float focusDistance() {
+    return focusDistance;
   }
 
   /**

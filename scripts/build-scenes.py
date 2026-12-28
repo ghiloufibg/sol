@@ -154,6 +154,7 @@ def main():
         ("ball", ball(0.4, (0.35, 0.45, 0.35), 3), {"color": (1, 1, 1), "glass": 1.5}),
     ])
     # After Eric Veach: glossy plates, each reflecting lights of very different sizes.
+    # The lights stay out of view: seen directly, their edges would hide the noise of reflections.
     plates = []
     eye, lights = np.array([0, 2.2, 7.5]), np.array([0, 2.6, -2.5])
     for i, roughness in enumerate((0.1, 0.22, 0.36, 0.55)):
@@ -164,8 +165,8 @@ def main():
         along = np.cross([1, 0, 0], normal) * 0.42
         side = np.array([2.2, 0, 0])
         plates.append((f"plate-{i}", quad(centre - side + along * -1, centre + side - along, centre + side + along, centre - side + along)[:, ::-1],
-                       {"color": (0.9, 0.9, 0.9), "metallic": 1, "roughness": roughness}))
-    write("mis-plates", look_at(eye, (0, 1.2, 0), 32), [
+                       {"color": (1, 1, 1), "metallic": 1, "roughness": roughness}))
+    write("mis-plates", look_at(eye, (0, 0.26, 0), 24), [
         ("floor", quad((-8, -0.6, 6), (8, -0.6, 6), (8, -0.6, -5), (-8, -0.6, -5)), {"color": (0.4, 0.4, 0.4)}),
         ("wall", quad((-8, -0.6, -4), (8, -0.6, -4), (8, 8, -4), (-8, 8, -4)), {"color": (0.4, 0.4, 0.4)}),
         *plates,

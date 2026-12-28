@@ -23,6 +23,7 @@ public final class TraceScene {
   final SurfaceMaterial[] materials;
   final int[] materialOf;
   final Vec3 background;
+  final Lights lights;
   private final float[] uvs;
   private final float[] tangents;
   final Triangles triangles;
@@ -54,6 +55,7 @@ public final class TraceScene {
     this.materials =
         materialIndices.keySet().stream().map(SurfaceMaterial::of).toArray(SurfaceMaterial[]::new);
     this.faceNormals = computeFaceNormals();
+    this.lights = new Lights(this, scene.lights());
     this.triangles = Triangles.of(positions, indices);
     this.intersector = BvhBuilder.build(triangles);
   }
@@ -63,7 +65,7 @@ public final class TraceScene {
   }
 
   public int triangleCount() {
-    return triangles.count();
+    return indices.length / 3;
   }
 
   private void copyVertices(final Instance instance, final int first) {
@@ -119,6 +121,14 @@ public final class TraceScene {
 
   Vec3 position(final int vertex) {
     return new Vec3(positions[vertex * 3], positions[vertex * 3 + 1], positions[vertex * 3 + 2]);
+  }
+
+  /** A coordinate of a point of a triangle, given the weights of its first two vertices. */
+  float pointOf(final int triangle, final float a, final float b, final int axis) {
+    final int o = triangle * 3;
+    return positions[indices[o] * 3 + axis] * a
+        + positions[indices[o + 1] * 3 + axis] * b
+        + positions[indices[o + 2] * 3 + axis] * (1 - a - b);
   }
 
   float u(final Hit hit) {

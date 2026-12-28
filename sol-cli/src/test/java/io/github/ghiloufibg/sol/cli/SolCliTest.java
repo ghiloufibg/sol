@@ -3,6 +3,7 @@ package io.github.ghiloufibg.sol.cli;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.ghiloufibg.sol.assets.ImageFiles;
+import io.github.ghiloufibg.sol.assets.PfmFiles;
 import io.github.ghiloufibg.sol.core.PackedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,32 @@ class SolCliTest {
           .isZero();
       assertThat(Arrays.stream(ImageFiles.read(file).pixels()).distinct().count()).isGreaterThan(1);
     }
+  }
+
+  @Test
+  void the_path_tracer_writes_linear_light() {
+    final Path pfm = directory.resolve("light.pfm");
+    final Path hdr = directory.resolve("light.hdr");
+    for (final Path file : List.of(pfm, hdr)) {
+      assertThat(
+              run(
+                  scene.toString(),
+                  "-r",
+                  "trace",
+                  "-s",
+                  "8x6",
+                  "--samples",
+                  "1",
+                  "--aperture",
+                  "0.1",
+                  "-o",
+                  file.toString()))
+          .isZero();
+      assertThat(file).isNotEmptyFile();
+    }
+    assertThat(PfmFiles.read(pfm).width()).isEqualTo(8);
+    assertThat(run(scene.toString(), "-r", "raster", "-o", hdr.toString())).isEqualTo(2);
+    assertThat(run(scene.toString(), "--tone", "loud")).isEqualTo(2);
   }
 
   @Test

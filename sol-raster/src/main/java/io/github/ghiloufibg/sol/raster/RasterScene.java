@@ -59,7 +59,7 @@ public final class RasterScene {
     }
     this.parts = List.of(baked);
     this.indices = Arrays.copyOf(allIndices, index);
-    this.lights = scene.lights();
+    this.lights = LampApproximation.lightsOf(scene);
     this.background = scene.background();
     this.ambient = scene.ambient();
     this.bounds = scene.bounds();

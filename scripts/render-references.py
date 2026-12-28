@@ -32,13 +32,16 @@ def variant():
 
 
 def bsdf(material):
-    """The same translation as GltfMaterials; reflectance is 1 for metals compared here."""
+    """The same translation as GltfMaterials."""
     surface = material["pbrMetallicRoughness"]
     color = {"type": "rgb", "value": surface["baseColorFactor"][:3]}
     extensions = material.get("extensions", {})
     if "KHR_materials_transmission" in extensions:
         return {"type": "dielectric", "int_ior": extensions["KHR_materials_ior"]["ior"], "ext_ior": 1.0}
     if surface["metallicFactor"] >= 0.5:
+        # Sól makes metals brighter at grazing angles, and Mitsuba does not: only white ones agree.
+        if min(color["value"]) < 1:
+            raise ValueError(f"{material['name']}: only metals of reflectance 1 can be compared")
         return {"type": "twosided", "bsdf": {
             "type": "roughconductor", "distribution": "ggx", "material": "none",
             "alpha": surface["roughnessFactor"] ** 2, "specular_reflectance": color}}

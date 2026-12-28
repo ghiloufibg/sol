@@ -2,6 +2,7 @@ package io.github.ghiloufibg.sol.trace;
 
 import io.github.ghiloufibg.sol.core.SolRenderException;
 import io.github.ghiloufibg.sol.core.WorkerPool;
+import io.github.ghiloufibg.sol.math.FastMath;
 import io.github.ghiloufibg.sol.math.Rng;
 import io.github.ghiloufibg.sol.math.Vec3;
 import io.github.ghiloufibg.sol.scene.Camera;
@@ -23,7 +24,7 @@ public final class PathTracer {
     this.settings = settings;
     this.integrators = new PathIntegrator[pool.workers()];
     for (int i = 0; i < integrators.length; i++) {
-      integrators[i] = new PathIntegrator(scene);
+      integrators[i] = new PathIntegrator(scene, settings);
     }
   }
 
@@ -49,6 +50,28 @@ public final class PathTracer {
     target.addSamples(samples);
   }
 
+  /**
+   * Rays through any point of the lens meet on the plane in focus: everything in front and behind
+   * is spread over several pixels.
+   */
+  private static void traceThroughLens(
+      final PathIntegrator integrator, final CameraRays rays, final float x, final float y) {
+    final float radius = rays.lensRadius() * (float) Math.sqrt(integrator.rng.nextFloat());
+    final float angle = 2 * FastMath.PI * integrator.rng.nextFloat();
+    final float right = radius * FastMath.cos(angle);
+    final float up = radius * FastMath.sin(angle);
+    final float ox = rays.right().x() * right + rays.up().x() * up;
+    final float oy = rays.right().y() * right + rays.up().y() * up;
+    final float oz = rays.right().z() * right + rays.up().z() * up;
+    integrator.trace(
+        rays.origin().x() + ox,
+        rays.origin().y() + oy,
+        rays.origin().z() + oz,
+        rays.directionX(x, y) * rays.focusDistance() - ox,
+        rays.directionY(x, y) * rays.focusDistance() - oy,
+        rays.directionZ(x, y) * rays.focusDistance() - oz);
+  }
+
   private void renderPixel(
       final PathIntegrator integrator,
       final CameraRays rays,
@@ -66,13 +89,17 @@ public final class PathTracer {
       rng.seed(settings.seed(), pixel, target.samples() + i);
       final float sx = x + rng.nextFloat();
       final float sy = y + rng.nextFloat();
-      integrator.trace(
-          origin.x(),
-          origin.y(),
-          origin.z(),
-          rays.directionX(sx, sy),
-          rays.directionY(sx, sy),
-          rays.directionZ(sx, sy));
+      if (rays.lensRadius() > 0) {
+        traceThroughLens(integrator, rays, sx, sy);
+      } else {
+        integrator.trace(
+            origin.x(),
+            origin.y(),
+            origin.z(),
+            rays.directionX(sx, sy),
+            rays.directionY(sx, sy),
+            rays.directionZ(sx, sy));
+      }
       red += integrator.red;
       green += integrator.green;
       blue += integrator.blue;

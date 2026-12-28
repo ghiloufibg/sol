@@ -1,6 +1,8 @@
 package io.github.ghiloufibg.sol.cli;
 
+import io.github.ghiloufibg.sol.assets.HdrFiles;
 import io.github.ghiloufibg.sol.assets.ImageFiles;
+import io.github.ghiloufibg.sol.assets.PfmFiles;
 import io.github.ghiloufibg.sol.assets.SceneLoader;
 import io.github.ghiloufibg.sol.core.LinearImage;
 import io.github.ghiloufibg.sol.core.PackedImage;
@@ -9,7 +11,6 @@ import io.github.ghiloufibg.sol.core.SolImageException;
 import io.github.ghiloufibg.sol.core.SolLogging;
 import io.github.ghiloufibg.sol.core.SolRenderException;
 import io.github.ghiloufibg.sol.core.SolSceneException;
-import io.github.ghiloufibg.sol.core.ToneMapping;
 import io.github.ghiloufibg.sol.core.WorkerPool;
 import io.github.ghiloufibg.sol.math.Vec3;
 import io.github.ghiloufibg.sol.raster.RasterScene;
@@ -25,6 +26,8 @@ import io.github.ghiloufibg.sol.trace.PathTracer;
 import io.github.ghiloufibg.sol.trace.TraceScene;
 import java.io.PrintStream;
 import java.lang.System.Logger.Level;
+import java.nio.file.Path;
+import java.util.Locale;
 
 /** Renders a scene to an image file, without any window. */
 public final class SolCli {
@@ -63,7 +66,11 @@ public final class SolCli {
   private static void render(final Options options) {
     final Scene scene = SceneLoader.load(options.scene());
     LOGGER.log(Level.INFO, "Loaded {0} triangles", scene.triangleCount());
-    final Camera camera = chooseCamera(options, scene);
+    final Camera pinhole = chooseCamera(options, scene);
+    final Vec3 target = options.target().orElse(scene.bounds().center());
+    final float distance = target.subtract(pinhole.position()).dot(pinhole.forward());
+    final Camera camera =
+        pinhole.withLens(options.aperture(), options.focus().orElse(distance > 0 ? distance : 1));
     final long start = System.nanoTime();
     final PackedImage image = new PackedImage(options.width(), options.height());
     switch (options.renderer()) {
@@ -72,7 +79,9 @@ public final class SolCli {
       case NORMALS -> showNormals(options, scene, camera, image);
       case TRACE -> tracePaths(options, scene, camera, image);
     }
-    ImageFiles.writePng(image, options.output());
+    if (!options.isLinear()) {
+      ImageFiles.writePng(image, options.output());
+    }
     LOGGER.log(
         Level.INFO,
         "Rendered {0} in {1} ms",
@@ -104,7 +113,19 @@ public final class SolCli {
     }
     final LinearImage light = new LinearImage(options.width(), options.height());
     accumulation.resolve(light);
-    ToneMapping.CLAMP.apply(light, options.exposure(), image);
+    if (options.isLinear()) {
+      writeLinear(light, options.output());
+    } else {
+      options.toneMapping().apply(light, options.exposure(), image);
+    }
+  }
+
+  private static void writeLinear(final LinearImage light, final Path file) {
+    if (file.toString().toLowerCase(Locale.ROOT).endsWith(".hdr")) {
+      HdrFiles.write(light, file);
+    } else {
+      PfmFiles.write(light, file);
+    }
   }
 
   private static Camera chooseCamera(final Options options, final Scene scene) {

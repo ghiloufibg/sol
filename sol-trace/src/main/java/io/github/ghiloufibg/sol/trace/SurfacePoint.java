@@ -138,6 +138,13 @@ final class SurfacePoint {
     }
   }
 
+  /** Expresses a world direction in the frame of the surface. */
+  void toLocal(final float x, final float y, final float z, final BsdfSample target) {
+    target.x = sx * x + sy * y + sz * z;
+    target.y = tx * x + ty * y + tz * z;
+    target.z = nx * x + ny * y + nz * z;
+  }
+
   float toWorldX(final float x, final float y, final float z) {
     return sx * x + tx * y + nx * z;
   }
