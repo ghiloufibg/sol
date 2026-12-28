@@ -1,0 +1,80 @@
+package io.github.ghiloufibg.sol.cli;
+
+import io.github.ghiloufibg.sol.assets.ImageFiles;
+import io.github.ghiloufibg.sol.assets.SceneLoader;
+import io.github.ghiloufibg.sol.core.PackedImage;
+import io.github.ghiloufibg.sol.core.SolAssetException;
+import io.github.ghiloufibg.sol.core.SolImageException;
+import io.github.ghiloufibg.sol.core.SolLogging;
+import io.github.ghiloufibg.sol.core.SolRenderException;
+import io.github.ghiloufibg.sol.core.SolSceneException;
+import io.github.ghiloufibg.sol.math.Vec3;
+import io.github.ghiloufibg.sol.raster.WireframeRenderer;
+import io.github.ghiloufibg.sol.scene.Camera;
+import io.github.ghiloufibg.sol.scene.Scene;
+import java.io.PrintStream;
+import java.lang.System.Logger.Level;
+
+/** Renders a scene to an image file, without any window. */
+public final class SolCli {
+
+  private static final System.Logger LOGGER = System.getLogger(SolCli.class.getName());
+  private static final int FAILURE = 1;
+  private static final int USAGE_ERROR = 2;
+  private static final float DEFAULT_FOV = (float) StrictMath.toRadians(45);
+
+  private SolCli() {}
+
+  public static void main(final String... arguments) {
+    System.exit(run(System.err, arguments));
+  }
+
+  static int run(final PrintStream errors, final String... arguments) {
+    try {
+      final Options options = Options.parse(arguments);
+      SolLogging.configure(options.verbose());
+      render(options);
+      return 0;
+    } catch (final UsageException e) {
+      errors.println(e.getMessage());
+      errors.println();
+      errors.print(Options.USAGE);
+      return USAGE_ERROR;
+    } catch (final SolAssetException
+        | SolSceneException
+        | SolRenderException
+        | SolImageException e) {
+      errors.println("Error: " + e.getMessage());
+      return FAILURE;
+    }
+  }
+
+  private static void render(final Options options) {
+    final Scene scene = SceneLoader.load(options.scene());
+    LOGGER.log(Level.INFO, "Loaded {0} triangles", scene.triangleCount());
+    final Camera camera = chooseCamera(options, scene);
+    final long start = System.nanoTime();
+    final PackedImage image = new PackedImage(options.width(), options.height());
+    switch (options.renderer()) {
+      case WIREFRAME -> WireframeRenderer.render(scene, camera, image);
+    }
+    ImageFiles.writePng(image, options.output());
+    LOGGER.log(
+        Level.INFO,
+        "Rendered {0} in {1} ms",
+        options.output(),
+        (System.nanoTime() - start) / 1_000_000);
+  }
+
+  private static Camera chooseCamera(final Options options, final Scene scene) {
+    final float fov =
+        options.fovDegrees().map(d -> (float) StrictMath.toRadians(d)).orElse(DEFAULT_FOV);
+    if (options.eye().isPresent()) {
+      final Vec3 target = options.target().orElse(scene.bounds().center());
+      return Camera.lookAt(options.eye().get(), target, fov);
+    }
+    return scene.cameras().stream()
+        .findFirst()
+        .orElseGet(() -> Camera.framing(scene.bounds(), fov));
+  }
+}

@@ -16,6 +16,26 @@ public record Quaternion(float x, float y, float z, float w) {
     return new Quaternion(unit.x() * sin, unit.y() * sin, unit.z() * sin, cos);
   }
 
+  /** The rotation part of a transform, ignoring its scaling. */
+  public static Quaternion fromMatrix(final Mat4 matrix) {
+    final Vec3 a = matrix.transformDirection(Vec3.UNIT_X).normalize();
+    final Vec3 c = a.cross(matrix.transformDirection(Vec3.UNIT_Y)).normalize();
+    final Vec3 b = c.cross(a);
+    final float trace = a.x() + b.y() + c.z();
+    // Divides by the largest component, to stay accurate for every rotation.
+    final Quaternion q;
+    if (trace > 0) {
+      q = new Quaternion(b.z() - c.y(), c.x() - a.z(), a.y() - b.x(), 1 + trace);
+    } else if (a.x() > b.y() && a.x() > c.z()) {
+      q = new Quaternion(1 + a.x() - b.y() - c.z(), b.x() + a.y(), c.x() + a.z(), b.z() - c.y());
+    } else if (b.y() > c.z()) {
+      q = new Quaternion(b.x() + a.y(), 1 + b.y() - a.x() - c.z(), c.y() + b.z(), c.x() - a.z());
+    } else {
+      q = new Quaternion(c.x() + a.z(), c.y() + b.z(), 1 + c.z() - a.x() - b.y(), a.y() - b.x());
+    }
+    return q.normalize();
+  }
+
   /** The rotation that applies {@code o} first, then this one. */
   public Quaternion multiply(final Quaternion o) {
     return new Quaternion(

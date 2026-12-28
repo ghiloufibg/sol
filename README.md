@@ -32,7 +32,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 |---|---|---|---|---|---|
 | M0 | Build and guardrails | Green `mvn verify` on an empty skeleton | – | 1 | Done |
 | M1 | Maths and image harness | Images can be compared automatically | M0 | 1 | Done |
-| M2 | First picture | Wireframe of an OBJ model | M1 | 1 | To do |
+| M2 | First picture | Wireframe of an OBJ model | M1 | 1 | Done |
 | M3 | Solid triangles | Correctly occluded model, no gaps | M2 | 2 | To do |
 | M4 | Textured world | Fly through a textured scene | M3 | 2 | To do |
 | M5 | Light and shadow | Lit scene with soft shadows | M4 | 3 | To do |
@@ -198,4 +198,4 @@ Independent of each other: denoiser, image-based lighting, skeletal animation, g
 - **Reproducible arithmetic.** Golden images must match on every machine. Pixel code uses `StrictMath` or its own approximations for transcendental functions, and scalar and vector paths make the same choice about fused multiply-add. Vector reductions with unspecified ordering are not used on floats.
 - **Fast and slow tests.** The pre-commit hook runs the full `mvn verify`, so that build contains only fast tests. Convergence tests against Mitsuba run in a separate Maven profile, which fails if the references are missing instead of skipping silently.
 - **Energy compensation for GGX.** The standard single-scattering model loses energy on rough surfaces, so it cannot pass a strict white furnace test without this correction.
-- **Test models.** The Stanford repository distributes PLY files, which Sól does not read. Models come from the Khronos samples or OBJ sources; a Stanford model needs converting by the download script.
+- **Test models.** The Stanford repository distributes PLY files, which Sól does not read, so the download script fetches versions already converted to OBJ, along with the Khronos samples.

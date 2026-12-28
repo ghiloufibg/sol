@@ -72,6 +72,16 @@ class MathPropertiesTest {
   }
 
   @Test
+  void a_rotation_can_be_recovered_from_its_matrix() {
+    for (int i = 0; i < ROUNDS; i++) {
+      final Quaternion rotation = randomRotation();
+      final Mat4 matrix = Mat4.rotation(rotation).multiply(Mat4.scaling(Vec3.splat(3)));
+      final Vec3 v = randomVector(1);
+      assertClose(Quaternion.fromMatrix(matrix).rotate(v), rotation.rotate(v), 1e-5f);
+    }
+  }
+
+  @Test
   void a_rotation_without_axis_is_rejected() {
     assertThatThrownBy(() -> Quaternion.rotation(Vec3.ZERO, 1))
         .isInstanceOf(IllegalArgumentException.class);
