@@ -1,0 +1,33 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Commit rules
+        run: scripts/check-commits.sh HEAD
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Build and test
+        run: mvn -B verify
+      - name: Keep image differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-differences
+          path: "**/target/golden/"
+          if-no-files-found: ignore

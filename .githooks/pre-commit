@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks the commit unless the build and the fast tests pass.
+if ! output=$(mvn -B -q verify 2>&1); then
+  printf '%s\n' "$output" | tail -n 60 >&2
+  echo "pre-commit: 'mvn verify' failed, commit blocked." >&2
+  exit 1
+fi

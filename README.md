@@ -30,7 +30,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 
 | | Milestone | Result | Needs | Phase | Status |
 |---|---|---|---|---|---|
-| M0 | Build and guardrails | Green `mvn verify` on an empty skeleton | – | 1 | To do |
+| M0 | Build and guardrails | Green `mvn verify` on an empty skeleton | – | 1 | Done |
 | M1 | Maths and image harness | Images can be compared automatically | M0 | 1 | To do |
 | M2 | First picture | Wireframe of an OBJ model | M1 | 1 | To do |
 | M3 | Solid triangles | Correctly occluded model, no gaps | M2 | 2 | To do |

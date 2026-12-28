@@ -1,5 +1,6 @@
 #!/bin/sh
-# Rejects commits that mention an AI assistant or are authored/committed by one.
+# Rejects commits that mention an AI assistant, are authored/committed by one, or do not follow
+# the message format: Conventional Commits, 3 lines at most.
 
 assistants='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9]|codex|gemini'
 in_message="$assistants|(^|[^[:alnum:]_])(ai|llm)([^[:alnum:]_]|\$)"
@@ -10,6 +11,16 @@ message=$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments)
 if matches=$(printf '%s\n' "$message" | grep -inE "$in_message"); then
   echo "commit-msg: the message must not mention an AI assistant:" >&2
   printf '%s\n' "$matches" >&2
+  exit 1
+fi
+
+types='feat|fix|chore|refactor|docs|test|perf|build|ci|style|revert'
+if ! printf '%s\n' "$message" | head -n 1 | grep -qE "^($types)(\([a-z0-9-]+\))?!?: .{1,72}\$"; then
+  echo "commit-msg: the subject must look like 'feat: short description' ($types)." >&2
+  exit 1
+fi
+if [ "$(printf '%s\n' "$message" | wc -l)" -gt 3 ]; then
+  echo "commit-msg: the message must be 3 lines at most." >&2
   exit 1
 fi
 
