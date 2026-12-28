@@ -8,11 +8,13 @@ final class Hit {
 
   static final int NONE = -1;
 
-  /** Deeper than any tree, see {@link BvhBuilder#MEDIAN_SPLIT_DEPTH}. */
-  private static final int STACK_SIZE = 96;
+  /** Up to 7 children wait at each level of the deepest tree. */
+  private static final int STACK_SIZE = 7 * 96;
 
   final int[] stack = new int[STACK_SIZE];
   final float[] stackDistance = new float[STACK_SIZE];
+
+  final float[] childDistances = new float[WideBvh.WIDTH];
 
   float distance;
   int triangle;

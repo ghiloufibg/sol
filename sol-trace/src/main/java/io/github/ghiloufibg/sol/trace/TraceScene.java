@@ -57,7 +57,8 @@ public final class TraceScene {
     this.faceNormals = computeFaceNormals();
     this.lights = new Lights(this, scene.lights());
     this.triangles = Triangles.of(positions, indices);
-    this.intersector = BvhBuilder.build(triangles);
+    final Bvh tree = BvhBuilder.build(triangles);
+    this.intersector = WideBvh.isSupported() ? new WideBvh(tree) : tree;
   }
 
   public static TraceScene prepare(final Scene scene) {

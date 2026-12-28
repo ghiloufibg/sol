@@ -24,6 +24,9 @@ final class PathIntegrator {
   private final BsdfSample sample = new BsdfSample();
   final Rng rng = new Rng();
 
+  /** Number of rays since the creation of this object. */
+  long rays;
+
   float red;
   float green;
   float blue;
@@ -66,6 +69,7 @@ final class PathIntegrator {
     // The camera cannot aim at lights: what it sees directly counts entirely.
     sample.single = true;
     for (int depth = 1; ; depth++) {
+      rays++;
       if (!scene.intersector.findClosest(ox, oy, oz, dx, dy, dz, Float.MAX_VALUE, hit)) {
         add(scene.background, shareR, shareG, shareB);
         return;
@@ -78,7 +82,7 @@ final class PathIntegrator {
         }
         return;
       }
-      direct.gather(point, rng);
+      rays += direct.gather(point, rng);
       red += direct.red * shareR;
       green += direct.green * shareG;
       blue += direct.blue * shareB;

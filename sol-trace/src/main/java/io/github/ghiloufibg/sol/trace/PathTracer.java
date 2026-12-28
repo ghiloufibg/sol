@@ -6,6 +6,7 @@ import io.github.ghiloufibg.sol.math.FastMath;
 import io.github.ghiloufibg.sol.math.Rng;
 import io.github.ghiloufibg.sol.math.Vec3;
 import io.github.ghiloufibg.sol.scene.Camera;
+import java.util.Arrays;
 
 /**
  * Renders a scene by simulating the paths of light. Each pixel is the average of random samples
@@ -70,6 +71,11 @@ public final class PathTracer {
         rays.directionX(x, y) * rays.focusDistance() - ox,
         rays.directionY(x, y) * rays.focusDistance() - oy,
         rays.directionZ(x, y) * rays.focusDistance() - oz);
+  }
+
+  /** Number of rays traced since the creation of this object. */
+  public long rays() {
+    return Arrays.stream(integrators).mapToLong(integrator -> integrator.rays).sum();
   }
 
   private void renderPixel(

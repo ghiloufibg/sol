@@ -49,7 +49,7 @@ class IntersectorTest {
       }
     }
     final Triangles triangles = Triangles.of(positions, sequence(positions.length / 3));
-    final Intersector tree = BvhBuilder.build(triangles);
+    final Bvh tree = BvhBuilder.build(triangles);
     final Intersector loop = new BruteForce(triangles);
     final float[] halves = {0, 0.5f, 1};
     for (int i = 0; i < 50_000; i++) {
@@ -112,7 +112,7 @@ class IntersectorTest {
       System.arraycopy(triangle, 0, positions, i * 9, 9);
     }
     final Triangles triangles = Triangles.of(positions, sequence(count * 3));
-    final Intersector tree = BvhBuilder.build(triangles);
+    final Bvh tree = BvhBuilder.build(triangles);
     final Intersector loop = new BruteForce(triangles);
     for (int i = 0; i < count; i++) {
       final float x = (float) Math.scalb(1.5, i - 60);
@@ -168,7 +168,7 @@ class IntersectorTest {
 
   private static int compare(
       final Triangles triangles, final Random random, final int rays, final float scale) {
-    final Intersector tree = BvhBuilder.build(triangles);
+    final Bvh tree = BvhBuilder.build(triangles);
     final Intersector loop = new BruteForce(triangles);
     int hits = 0;
     for (int i = 0; i < rays; i++) {
@@ -185,6 +185,11 @@ class IntersectorTest {
               : 0;
     }
     return hits;
+  }
+
+  private static boolean assertSameHit(final Bvh tree, final Intersector loop, final float[] ray) {
+    assertSameHit((Intersector) new WideBvh(tree), loop, ray);
+    return assertSameHit((Intersector) tree, loop, ray);
   }
 
   private static boolean assertSameHit(

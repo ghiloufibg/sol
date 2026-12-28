@@ -37,6 +37,7 @@ public class IntersectionBenchmark {
   private final Hit hit = new Hit();
   private final float[] data = new float[RAYS * 6];
   private Intersector tree;
+  private Intersector wide;
   private Intersector loop;
   private int next;
 
@@ -44,7 +45,8 @@ public class IntersectionBenchmark {
   public void prepare() {
     final Scene scene = StandardScenes.byName("spheres");
     final TraceScene prepared = TraceScene.prepare(scene);
-    tree = prepared.intersector;
+    tree = BvhBuilder.build(prepared.triangles);
+    wide = new WideBvh(BvhBuilder.build(prepared.triangles));
     loop = new BruteForce(prepared.triangles);
     if (rays.equals("camera")) {
       cameraRays();
@@ -94,6 +96,16 @@ public class IntersectionBenchmark {
     int sum = 0;
     for (int i = 0; i < RAYS; i++) {
       sum += trace(tree, i);
+    }
+    return sum;
+  }
+
+  @Benchmark
+  @OperationsPerInvocation(RAYS)
+  public int wideTree() {
+    int sum = 0;
+    for (int i = 0; i < RAYS; i++) {
+      sum += trace(wide, i);
     }
     return sum;
   }

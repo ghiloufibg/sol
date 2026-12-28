@@ -3,14 +3,18 @@ package io.github.ghiloufibg.sol.trace;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import io.github.ghiloufibg.sol.assets.GoldenImages;
 import io.github.ghiloufibg.sol.assets.ImageComparison;
 import io.github.ghiloufibg.sol.assets.PfmFiles;
 import io.github.ghiloufibg.sol.assets.SceneLoader;
 import io.github.ghiloufibg.sol.core.LinearImage;
+import io.github.ghiloufibg.sol.core.PackedImage;
+import io.github.ghiloufibg.sol.core.ToneMapping;
 import io.github.ghiloufibg.sol.core.WorkerPool;
 import io.github.ghiloufibg.sol.scene.Scene;
 import java.lang.System.Logger.Level;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +71,25 @@ class ReferenceTest {
   @Test
   void the_plates_converge() {
     assertConverges("mis-plates", SETTINGS, 4096);
+  }
+
+  /** Longer renders than those of the default build, also shown in README.md. */
+  @Test
+  void detailed_scenes_match_their_golden_images() {
+    for (final String name : List.of("cornell-metal", "cornell-glass")) {
+      final int size = 320;
+      final LinearImage image =
+          PathTracerTest.render(
+              scene(name),
+              scene(name).cameras().getFirst(),
+              size,
+              1024,
+              PathSettings.DEFAULT,
+              Runtime.getRuntime().availableProcessors());
+      final PackedImage packed = new PackedImage(size, size);
+      ToneMapping.CLAMP.apply(image, 1, packed);
+      GoldenImages.assertMatches("detailed-" + name, packed);
+    }
   }
 
   private static LinearImage reference(final String name) {

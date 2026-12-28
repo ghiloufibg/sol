@@ -18,6 +18,7 @@ final class DirectLight {
 
   float green;
   float blue;
+  private int rays;
 
   DirectLight(final TraceScene scene, final Bsdf bsdf, final LightSampling sampling) {
     this.scene = scene;
@@ -25,12 +26,14 @@ final class DirectLight {
     this.sampling = sampling;
   }
 
-  void gather(final SurfacePoint point, final Rng rng) {
+  /** Returns the number of rays used. */
+  int gather(final SurfacePoint point, final Rng rng) {
     red = 0;
     green = 0;
     blue = 0;
+    rays = 0;
     if (point.material.kind() == SurfaceMaterial.Kind.GLASS) {
-      return;
+      return rays;
     }
     for (final Light light : scene.lights.withoutSurface) {
       switch (light) {
@@ -41,6 +44,7 @@ final class DirectLight {
     if (sampling != LightSampling.SURFACES && scene.lights.haveSurfaces()) {
       addSurface(point, rng);
     }
+    return rays;
   }
 
   private void addLamp(final SurfacePoint point, final Light.Point lamp) {
@@ -61,16 +65,7 @@ final class DirectLight {
     final float x = -sun.direction().x();
     final float y = -sun.direction().y();
     final float z = -sun.direction().z();
-    if (aim(point, x, y, z)
-        && !scene.intersector.isBlocked(
-            RayOffset.move(point.px, point.gx),
-            RayOffset.move(point.py, point.gy),
-            RayOffset.move(point.pz, point.gz),
-            x,
-            y,
-            z,
-            Float.MAX_VALUE,
-            shadow)) {
+    if (aim(point, x, y, z) && isClear(point, x, y, z)) {
       add(sun.irradiance(), 1);
     }
   }
@@ -119,7 +114,21 @@ final class DirectLight {
     return bsdf.evaluate(point, towards);
   }
 
+  private boolean isClear(final SurfacePoint point, final float x, final float y, final float z) {
+    rays++;
+    return !scene.intersector.isBlocked(
+        RayOffset.move(point.px, point.gx),
+        RayOffset.move(point.py, point.gy),
+        RayOffset.move(point.pz, point.gz),
+        x,
+        y,
+        z,
+        Float.MAX_VALUE,
+        shadow);
+  }
+
   private boolean isVisible(final SurfacePoint point, final float x, final float y, final float z) {
+    rays++;
     final float ox = RayOffset.move(point.px, point.gx);
     final float oy = RayOffset.move(point.py, point.gy);
     final float oz = RayOffset.move(point.pz, point.gz);

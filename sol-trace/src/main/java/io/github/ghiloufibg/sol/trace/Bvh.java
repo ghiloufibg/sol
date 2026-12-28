@@ -10,9 +10,9 @@ final class Bvh implements Intersector {
   private static final float SMALLEST_DIRECTION = 1e-20f;
 
   /** Larger than the rounding errors of the box test, so that it never misses. */
-  private static final float MARGIN = 1 + 1e-6f;
+  static final float MARGIN = 1 + 1e-6f;
 
-  private static final int LEAF_COUNT_MASK = (1 << BvhBuilder.LEAF_COUNT_BITS) - 1;
+  static final int LEAF_COUNT_MASK = (1 << BvhBuilder.LEAF_COUNT_BITS) - 1;
 
   private final Triangles triangles;
   private final float[] boxes;
@@ -26,6 +26,27 @@ final class Bvh implements Intersector {
 
   int nodeCount() {
     return children.length / 2;
+  }
+
+  Triangles triangles() {
+    return triangles;
+  }
+
+  /** The child at a place of the tree, given by node × 2 + side. */
+  int child(final int place) {
+    return children[place];
+  }
+
+  /** One of the 6 bounds of a child: minimums, then maximums. */
+  float bound(final int place, final int index) {
+    return boxes[place * 6 + index];
+  }
+
+  float area(final int place) {
+    final float x = bound(place, 3) - bound(place, 0);
+    final float y = bound(place, 4) - bound(place, 1);
+    final float z = bound(place, 5) - bound(place, 2);
+    return x * y + y * z + z * x;
   }
 
   @Override
@@ -115,7 +136,7 @@ final class Bvh implements Intersector {
     }
   }
 
-  private static float inverse(final float direction) {
+  static float inverse(final float direction) {
     return 1
         / (Math.abs(direction) < SMALLEST_DIRECTION
             ? Math.copySign(SMALLEST_DIRECTION, direction)

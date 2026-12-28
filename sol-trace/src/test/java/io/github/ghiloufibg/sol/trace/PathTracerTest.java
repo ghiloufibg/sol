@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
+import com.sun.management.ThreadMXBean;
 import io.github.ghiloufibg.sol.assets.GoldenImages;
 import io.github.ghiloufibg.sol.assets.SceneLoader;
 import io.github.ghiloufibg.sol.core.LinearImage;
@@ -20,6 +21,7 @@ import io.github.ghiloufibg.sol.scene.Mesh;
 import io.github.ghiloufibg.sol.scene.Scene;
 import io.github.ghiloufibg.sol.scene.SceneNode;
 import io.github.ghiloufibg.sol.scene.Shapes;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -199,6 +201,29 @@ class PathTracerTest {
         .containsExactly(3, 2, 1);
     assertThat(render(scene, behind, 1, 1, PathSettings.DEFAULT, 1).data())
         .containsExactly(0, 0, 0);
+  }
+
+  @Test
+  void tracing_allocates_almost_nothing() {
+    final Scene scene = SceneLoader.load(Path.of("../scenes/cornell-glass.gltf"));
+    final Accumulation target = new Accumulation(64, 64);
+    try (WorkerPool pool = new WorkerPool(1)) {
+      final PathTracer tracer =
+          new PathTracer(pool, TraceScene.prepare(scene), PathSettings.DEFAULT);
+      // Vectors are objects until the compiler has optimised the code using them.
+      long perSample = Long.MAX_VALUE;
+      for (int attempt = 0; attempt < 60 && perSample > 0; attempt++) {
+        final long before = allocated();
+        tracer.render(scene.cameras().getFirst(), target, 8);
+        perSample = (allocated() - before) / (64 * 64 * 8);
+      }
+      assertThat(perSample).isZero();
+      assertThat(tracer.rays()).isGreaterThan(64 * 64 * 8);
+    }
+  }
+
+  private static long allocated() {
+    return ((ThreadMXBean) ManagementFactory.getThreadMXBean()).getCurrentThreadAllocatedBytes();
   }
 
   @Test
