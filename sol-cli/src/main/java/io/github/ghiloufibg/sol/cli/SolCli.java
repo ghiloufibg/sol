@@ -16,6 +16,8 @@ import io.github.ghiloufibg.sol.raster.Rasterizer;
 import io.github.ghiloufibg.sol.raster.WireframeRenderer;
 import io.github.ghiloufibg.sol.scene.Camera;
 import io.github.ghiloufibg.sol.scene.Scene;
+import io.github.ghiloufibg.sol.trace.NormalsRenderer;
+import io.github.ghiloufibg.sol.trace.TraceScene;
 import java.io.PrintStream;
 import java.lang.System.Logger.Level;
 
@@ -62,6 +64,7 @@ public final class SolCli {
     switch (options.renderer()) {
       case WIREFRAME -> WireframeRenderer.render(scene, camera, image);
       case RASTER -> rasterize(options, scene, camera, image);
+      case NORMALS -> showNormals(options, scene, camera, image);
     }
     ImageFiles.writePng(image, options.output());
     LOGGER.log(
@@ -76,6 +79,13 @@ public final class SolCli {
     try (WorkerPool pool = new WorkerPool(options.threads())) {
       new Rasterizer(pool, RasterSettings.DEFAULT.withExposure(options.exposure()))
           .render(RasterScene.prepare(scene), camera, image);
+    }
+  }
+
+  private static void showNormals(
+      final Options options, final Scene scene, final Camera camera, final PackedImage image) {
+    try (WorkerPool pool = new WorkerPool(options.threads())) {
+      NormalsRenderer.render(pool, TraceScene.prepare(scene), camera, image);
     }
   }
 

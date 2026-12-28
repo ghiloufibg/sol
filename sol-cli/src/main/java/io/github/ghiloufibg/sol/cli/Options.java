@@ -27,7 +27,7 @@ record Options(
       Usage: sol <scene.obj|gltf|glb> [options]
 
         -o, --output <file.png>   output image (default: render.png)
-        -r, --renderer <name>     wireframe or raster (default: raster)
+        -r, --renderer <name>     wireframe, raster or normals (default: raster)
         -s, --size <W>x<H>        image size (default: 800x600)
             --eye <x,y,z>         camera position (default: the scene's camera, or a framing view)
             --target <x,y,z>      point the camera looks at

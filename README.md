@@ -39,7 +39,7 @@ Each milestone ends with something to look at or run, and is finished only when 
 | M6 | glTF | Khronos sample models on screen | M5 | 3 | Done |
 | M7 | Parallel and SIMD | Same images, much faster | M5 | 3 | Done |
 | M8 | The game | **Part 1 accepted:** playable demo | M6, M7 | 3 | Done |
-| M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | To do |
+| M9 | Rays and BVH | Ray-cast view of a large mesh | M2 | 4 | Done |
 | M10 | Global illumination | Cornell box converging to Mitsuba | M9 | 4 | To do |
 | M11 | Materials and noise | **Part 2 accepted:** metal, glass, MIS | M6, M10 | 5 | To do |
 | M12 | Performance and release | Published benchmarks, v1.0 | M8, M11 | 6 | To do |
@@ -207,6 +207,13 @@ Rasterizer at 640×480, in frames per second (`scripts/bench.sh Rasterizer -f 3 
 | `hall` | 4 | 37.6 ± 0.4 | 80.2 ± 1.6 | ×2.1 |
 
 The game at 640×480 on 4 threads (`scripts/sol.sh game --measure`): median frame 8.3 ms, 99th percentile 11.5 ms.
+
+Finding the closest triangle among 216,012, on one thread, in rays per second (`scripts/bench.sh Intersection`):
+
+| Rays | Every triangle | BVH | Gain |
+|---|---|---|---|
+| From the camera | 446 ± 316 | 806,000 ± 75,000 | about ×1800 |
+| Random, like indirect light | 514 ± 40 | 559,000 ± 234,000 | about ×1100 |
 
 ## Design decisions
 
